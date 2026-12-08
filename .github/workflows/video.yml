@@ -1,0 +1,27 @@
+name: Render video
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [index.html]
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-noto-color-emoji fonts-dejavu
+      - run: npm i playwright && npx playwright install --with-deps chromium
+      - run: pip install edge-tts gTTS
+      - run: node render.js
+      - run: python audio.py
+      - run: ffmpeg -y -framerate 30 -i frames/f%05d.jpg -i narasi.m4a -c:v libx264 -pix_fmt yuv420p -crf 18 -c:a aac -b:a 160k -shortest video.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: taruhan-nilai-video
+          path: video.mp4
+          
